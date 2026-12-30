@@ -20,3 +20,8 @@ it('holds imported data in isolation until accepted',()=>{
  expect(schema).toContain('private.migration_receipt')
  expect(schema).toContain('released_at')
 })
+it('makes an additional admin grant visible before approval',async()=>{
+ const {roleLabel}=await import('../js/utils.js')
+ expect(roleLabel({role:'team_lead',is_admin:true})).toContain('администратор')
+ expect(roleLabel({role:'team_lead',is_admin:false})).not.toContain('администратор')
+})
