@@ -1,0 +1,17 @@
+node_modules/
+dist/
+coverage/
+.env*
+!.env.example
+*.pem
+*.age
+*.key
+*.log
+*.dump
+*.backup
+*.xlsx
+.local/
+supabase/.temp/
+supabase/.branches/
+__pycache__/
+.DS_Store
