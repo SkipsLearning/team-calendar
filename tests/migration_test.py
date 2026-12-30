@@ -47,4 +47,18 @@ class TestMigration(unittest.TestCase):
         data=packet(fixture(),key)
         self.assertEqual(unpack(data,key)['rows'],fixture())
         with self.assertRaises(Exception):unpack(data[:-1]+bytes([data[-1]^1]),key)
+    def test_manifest(self):
+        from transfer import sign_envelope, verify_envelope
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        key=Ed25519PrivateKey.generate()
+        data=packet(fixture(),secrets.token_bytes(32))
+        signed=sign_envelope(data,key.private_bytes_raw())
+        self.assertEqual(verify_envelope(signed,key.public_key().public_bytes_raw()),data)
+        with self.assertRaises(ValueError):verify_envelope(signed[:-1]+bytes([signed[-1]^1]),key.public_key().public_bytes_raw())
+
+    def test_roster(self):
+        from transfer import read_roster
+        self.assertEqual(read_roster(A+'\\n'+B),[A,B])
+        for roster in ('', A+'\\n'+A,'not-a-uuid'):
+            with self.assertRaises(ValueError):read_roster(roster)
 if __name__=='__main__':unittest.main()
