@@ -15,3 +15,5 @@ supabase/.temp/
 supabase/.branches/
 __pycache__/
 .DS_Store
+
+.local-start-errors

@@ -1,0 +1,48 @@
+project_id = "team-calendar"
+[api]
+enabled = true
+port = 57421
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+[db]
+port = 57422
+shadow_port = 57420
+major_version = 17
+[db.seed]
+enabled = false
+[studio]
+enabled = false
+[inbucket]
+enabled = true
+port = 57424
+[storage]
+enabled = false
+[realtime]
+enabled = false
+[analytics]
+enabled = false
+[edge_runtime]
+enabled = false
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:5184"
+enable_signup = false
+enable_anonymous_sign_ins = false
+enable_manual_linking = false
+jwt_expiry = 1800
+enable_refresh_token_rotation = true
+[auth.email]
+# Enable the email provider. Public registration is disabled globally in [auth].
+enable_signup = true
+enable_confirmations = true
+double_confirm_changes = true
+otp_length = 8
+otp_expiry = 600
+max_frequency = "30s"
+[auth.email.template.magic_link]
+subject = "Код для входа в календарь"
+content_path = "./supabase/templates/code.html"
+[auth.email.template.confirmation]
+subject = "Подтверждение адреса"
+content_path = "./supabase/templates/code.html"

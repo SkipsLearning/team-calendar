@@ -8,7 +8,8 @@ it('requires separate backed account links with approval and confirmed address',
 })
 it('only invited users can enter',()=>{
  const cfg=readFileSync('supabase/config.toml','utf8')
- expect(cfg).not.toMatch(/^enable_signup = true/m)
+ expect(cfg.split('[auth]')[1].split('[auth.email]')[0]).toContain('enable_signup = false')
+ expect(cfg.split('[auth.email]')[1]).toContain('enable_signup = true')
  expect(cfg).toContain('[auth.email.template.magic_link]')
 })
 it('protects schedules, history, profiles, inbox and settings',()=>{
