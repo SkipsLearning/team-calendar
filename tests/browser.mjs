@@ -1,6 +1,7 @@
 // Runs only against the disposable demo created by scripts/demo.mjs.
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
+import ExcelJS from 'exceljs';
 import {local} from '../scripts/local-env.mjs';
 import {createClient} from '@supabase/supabase-js';
 import {setTimeout as delay} from 'node:timers/promises';
@@ -72,12 +73,18 @@ try{
     }
     await member.getByRole('button',{name:'Мой календарь'}).waitFor();
     assert.equal(await member.getByRole('button',{name:'Команда',exact:true}).count(),0);
+    const approved=Number(sql("select count(*) from schedules where status='approved'"));
     const planned=Number(sql("select count(*) from schedules where status='pending'"));
     assert.ok(planned<=1);
     if(!planned){
-    await member.getByRole('button',{name:/^1 число, не заполнено/}).click();
+    const empty=member.getByRole('button',{name:/^\d+ число, не заполнено/}).first();
+    const label=(await empty.getAttribute('aria-label')).split(',')[0];
+    await empty.click();
+    await member.getByLabel('Указать время с минутами').check();
+    await member.getByLabel('Начало',{exact:true}).fill('08:15');
+    await member.getByLabel('Конец',{exact:true}).fill('12:45');
     await member.getByRole('button',{name:'Отправить',exact:true}).click();
-    await member.getByRole('button',{name:'1 число',exact:true}).waitFor();
+    await member.getByRole('button',{name:label,exact:true}).waitFor();
     }
     await member.screenshot({path:'.local/member.png'});
     await admin.getByRole('button',{name:'Команда',exact:true}).click();
@@ -89,12 +96,19 @@ try{
     await admin.getByText('Участник команды',{exact:true}).first().click();
     await admin.getByTitle('Одобрить',{exact:true}).last().click();
     await admin.waitForTimeout(550);
-    assert.equal(sql("select count(*) from public.schedules where status='approved'"),'1');
+    assert.equal(Number(sql("select count(*) from public.schedules where status='approved'")),approved+1);
+    assert.ok(Number(sql("select count(*) from public.schedules where start_time='08:15' and end_time='12:45' and status='approved'"))>0);
+    await admin.getByRole('button',{name:'График',exact:true}).click();
+    const download=admin.waitForEvent('download');
+    await admin.getByRole('button',{name:'Скачать',exact:true}).click();
+    const workbook=new ExcelJS.Workbook();
+    await workbook.xlsx.readFile(await (await download).path());
+    assert.ok(workbook.getWorksheet('Интервалы').getSheetValues().some(r=>r[3]==='08:15'&&r[4]==='12:45'));
     await member.reload();
-    await member.getByRole('button',{name:'1 число',exact:true}).waitFor();
+    await member.getByRole('button',{name:/^\d+ число$/}).first().waitFor();
     assert.ok(await member.evaluate(()=>document.body.scrollWidth<=window.innerWidth));
     assert.deepEqual(errors,[]);
-    console.log('PASS closed signup, real OTP, manual review, mobile submission, admin approval and isolated traffic');
+    console.log('PASS closed signup, real OTP, manual review, minute-level submission, admin approval, XLSX and isolated traffic');
 } catch(error){
     for(const [i,p] of pages.entries()){
         // Do not capture login forms containing OTPs.

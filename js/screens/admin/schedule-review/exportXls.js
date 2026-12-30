@@ -32,7 +32,7 @@ function cellInfo(entries, weekend) {
     if (isPending)      bg = C_PENDING;
     else if (isExtra)   bg = C_TO;
     else if (ends23)    bg = C_ENDS23;
-    return { value: Math.round(totalHours), bg, bold: true };
+    return { value: Number(totalHours.toFixed(4)), bg, bold: true };
 }
 
 function fill(argb) {
@@ -105,6 +105,16 @@ export async function exportScheduleXls({ viewMonth, dayNumbers, orderedMembers,
         });
     });
 
+    const detail = wb.addWorksheet('Интервалы');
+    detail.columns = ['Участник','Дата','Начало','Конец','Статус'].map((header,i)=>({header,width:i===0?34:17}));
+    for (const {user} of orderedMembers) {
+        for (const day of dayNumbers) {
+            for (const item of activeEntries(getEntries(user.id,day))) {
+                if(item.start_time && item.end_time)
+                    detail.addRow([user.name,item.date,hhmm(item.start_time),hhmm(item.end_time),item.status]);
+            }
+        }
+    }
     const buf = await wb.xlsx.writeBuffer();
     const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     const url = URL.createObjectURL(blob);

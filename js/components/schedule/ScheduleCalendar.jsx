@@ -1,13 +1,13 @@
 import { Check } from 'lucide-react';
 import { P, alpha } from '../../data.js';
 import { ym, pad2 } from '../../lib/dates.js';
-import { hhmm } from '../../screens/admin/schedule-review/helpers.jsx';
+import { hhmm, fmtHour as fmtH } from '../../screens/admin/schedule-review/helpers.jsx';
 import { dayHours, dayStatus } from './entryState.js';
 
 const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 const LETTER = { absent: ['В', P.red], sick: ['Н', P.orange], vacation: ['О', P.cyan] };
 const STATUS_DOT = { pending: P.orange, rejected: P.red, approved: P.green };
-const fmtH = (t) => String(parseInt(t, 10));
+
 
 function shiftColor(entries) {
     if (entries[0].type === 'extra') return P.cyan;
@@ -24,7 +24,7 @@ function DayContent({ entries, intervalView }) {
         const [text, color] = LETTER[first.type];
         return <span style={{ fontSize: 15, fontWeight: 800, color }}>{text}</span>;
     }
-    const hours = Math.round(dayHours(entries));
+    const hours = Number(dayHours(entries).toFixed(2));
     if (hours <= 0) return null;
     const color = shiftColor(entries);
     if (!intervalView) return <span style={{ fontSize: 15, fontWeight: 800, color }}>{hours}ч</span>;
@@ -56,7 +56,7 @@ export function ScheduleCalendar({ year, month, entriesByDate, todayStr, interva
                 aria-label={`${d} число${entries.length ? '' : ', не заполнено'}`}
                 aria-pressed={multiMode ? selected : undefined}
                 style={{
-                    aspectRatio: '1 / 1.15', display: 'flex', flexDirection: 'column',
+                    aspectRatio: '1 / 1.15', minHeight: intervalView ? 42 + entries.length * 24 : undefined, display: 'flex', flexDirection: 'column',
                     alignItems: 'stretch', justifyContent: 'space-between', padding: '4px 4px 5px',
                     borderRadius: 10, position: 'relative', overflow: 'hidden', cursor: 'pointer',
                     border: today || selected ? `2px solid ${P.accent}` : `1px solid ${P.border}`,

@@ -32,7 +32,7 @@ export const PENDING_COLOR = '#f59e0b';
 export const hhmm = (t) => (t ? String(t).slice(0, 5) : t);
 
 const DAY_TYPE_LABEL = { absent: 'Выходной', sick: 'Отсутствие', vacation: 'Отпуск' };
-const fmtHour = (t) => String(parseInt(t, 10));
+export const fmtHour = (t) => !t ? '' : hhmm(t).endsWith(':00') ? String(parseInt(t, 10)) : hhmm(t);
 
 const describeDay = (type, periods) => {
     if (DAY_TYPE_LABEL[type]) return DAY_TYPE_LABEL[type];
@@ -153,7 +153,7 @@ export const cellDisplayText = (entries) => {
     const shown = displayEntries(active);
     if (TYPE_CODE[shown[0].type]) return TYPE_CODE[shown[0].type];
     const total = calcTotalHours(shown);
-    return total > 0 ? String(Math.round(total)) : '';
+    return total > 0 ? String(Number(total.toFixed(2))) : '';
 };
 
 // Текст для копирования/выгрузки в Excel: «В» (выходной) не копируется —
@@ -204,7 +204,7 @@ export function renderCellIcon(entries, intervalView) {
         return <span style={{ display: 'inline-flex', color: textColor }}><Clock size={16} strokeWidth={1.75} /></span>;
 
     if (intervalView || pending) {
-        const fmtH = (t) => (t ? String(parseInt(t, 10)) : '');
+        const fmtH = fmtHour;
         return (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 1, lineHeight: 1, color: textColor, fontWeight: 800, fontSize: 9, letterSpacing: -0.2, whiteSpace: 'nowrap', ...strike }}>
                 {shown.filter((x) => x.start_time && x.end_time).map((x, i) => (
@@ -213,7 +213,7 @@ export function renderCellIcon(entries, intervalView) {
             </div>
         );
     }
-    return <span style={{ fontSize: 13, fontWeight: 800, color: textColor }}>{Math.round(totalHours)}</span>;
+    return <span style={{ fontSize: 13, fontWeight: 800, color: textColor }}>{Number(totalHours.toFixed(2))}</span>;
 }
 
 export const SHIFT_PRESETS = [
@@ -260,7 +260,7 @@ export function monthShiftKey(signatures) {
 
 export const shiftLabel = (signature) => signature
     .split(',')
-    .map((p) => p.split('-').map((t) => String(parseInt(t, 10))).join('–'))
+    .map((p) => p.split('-').map(fmtHour).join('–'))
     .join(', ');
 
 export const shiftSortRank = (key) => {

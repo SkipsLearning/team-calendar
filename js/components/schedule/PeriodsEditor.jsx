@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { P, alpha } from '../../data.js';
 import { SHIFT_PRESETS } from '../../screens/admin/schedule-review/helpers.jsx';
@@ -27,6 +28,7 @@ const nextFree = (periods) => {
 };
 
 export function PeriodsEditor({ periods, onChange }) {
+    const [precise, setPrecise] = useState(() => periods.some(p => !START_TIMES.includes(p.start_time) || !END_TIMES.includes(p.end_time)));
     const single = periods.length === 1;
     const update = (idx, field, value) => onChange(periods.map((p, i) => (i === idx ? { ...p, [field]: value } : p)));
     const remove = (idx) => onChange(periods.filter((_, i) => i !== idx));
@@ -52,19 +54,24 @@ export function PeriodsEditor({ periods, onChange }) {
                 })}
             </div>
 
+            <label style={{display:'flex',alignItems:'center',gap:8,fontSize:13,marginBottom:12}}>
+                <input type="checkbox" checked={precise} onChange={e=>setPrecise(e.target.checked)}/>Указать время с минутами
+            </label>
             {periods.map((p, idx) => (
                 <div key={idx} style={{ display: 'flex', gap: 8, marginBottom: 8, alignItems: 'flex-end' }}>
                     <label style={{ flex: 1 }}>
                         <div style={{ fontSize: 11, color: P.muted, marginBottom: 4 }}>Начало</div>
+                        {precise ? <input type="time" step="60" value={p.start_time || ''} onChange={e=>update(idx,'start_time',e.target.value)} style={SELECT_STYLE}/> :
                         <select value={p.start_time || ''} onChange={(e) => update(idx, 'start_time', e.target.value)} style={SELECT_STYLE}>
-                            {START_TIMES.map((t) => <option key={t} value={t} disabled={t >= p.end_time}>{t}</option>)}
-                        </select>
+                            {[...new Set([...START_TIMES,p.start_time].filter(Boolean))].sort().map((t) => <option key={t} value={t} disabled={t >= p.end_time}>{t}</option>)}
+                        </select>}
                     </label>
                     <label style={{ flex: 1 }}>
                         <div style={{ fontSize: 11, color: P.muted, marginBottom: 4 }}>Конец</div>
+                        {precise ? <input type="time" step="60" value={p.end_time || ''} onChange={e=>update(idx,'end_time',e.target.value)} style={SELECT_STYLE}/> :
                         <select value={p.end_time || ''} onChange={(e) => update(idx, 'end_time', e.target.value)} style={SELECT_STYLE}>
-                            {END_TIMES.map((t) => <option key={t} value={t} disabled={t <= p.start_time}>{t}</option>)}
-                        </select>
+                            {[...new Set([...END_TIMES,p.end_time].filter(Boolean))].sort().map((t) => <option key={t} value={t} disabled={t <= p.start_time}>{t}</option>)}
+                        </select>}
                     </label>
                     {!single && (
                         <button type="button" aria-label="Убрать интервал" onClick={() => remove(idx)} style={{

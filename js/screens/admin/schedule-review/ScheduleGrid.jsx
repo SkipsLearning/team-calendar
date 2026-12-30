@@ -44,7 +44,7 @@ export function ScheduleGrid({
         ro.observe(el);
         return () => ro.disconnect();
     }, []);
-    const { dayW, nameW } = useMemo(() => {
+    const { dayW: standardDayW, nameW } = useMemo(() => {
         const n = dayNumbers.length;
         if (!n || !gridW) return { dayW: DAY_W, nameW: NAME_W };
         const colW = Math.min(gridW, COL_W);
@@ -58,9 +58,12 @@ export function ScheduleGrid({
         const w = Math.max(DAY_W_MIN, Math.floor((colW - nameW) / n));
         return { dayW: w, nameW: Math.max(nameW, colW - n * w) };
     }, [gridW, dayNumbers.length]);
+    const precise = useMemo(() => schedules.some(s => (intervalView || s.status === 'pending')
+        && [s.start_time,s.end_time].some(t => t && t.slice(3,5) !== '00')), [schedules, intervalView]);
+    const dayW = precise ? Math.max(standardDayW, 74) : standardDayW;
     const tableW = nameW + dayNumbers.length * dayW;
     const compact = dayW < DAY_W_COMPACT;
-    const cellW = Math.min(CELL_W, dayW - 2);
+    const cellW = precise ? dayW - 2 : Math.min(CELL_W, dayW - 2);
 
     const [pageMode, setPageMode] = useState(true);
     useEffect(() => {

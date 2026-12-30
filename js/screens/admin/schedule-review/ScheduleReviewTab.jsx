@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Toast, Spinner } from '../../../components/Toast.jsx';
-import { cellKey, fmtMonth, shiftSignature, shiftSortRank, monthShiftKey, isEffectiveEntry, cellCopyText, SHIFT_FILTER_KEYS } from './helpers.jsx';
+import { fmtHour as fmtH, cellKey, fmtMonth, shiftSignature, shiftSortRank, monthShiftKey, isEffectiveEntry, cellCopyText, SHIFT_FILTER_KEYS } from './helpers.jsx';
 import { pad2 } from '../../../lib/dates.js';
 import { useScheduleData, useTeamFilters, useScheduleActions, useProcessedRequests } from './hooks.js';
 import { exportScheduleXls } from './exportXls.js';
@@ -270,7 +270,6 @@ export function ScheduleReviewTab({ profile, allUsers, readOnly = false, mentorI
     }, [tableMode, copyRange, handleCopySelection]);
 
     const handleCopyShift = async () => {
-        const fmtH = (t) => String(parseInt(t, 10));
         const lines = [];
         for (const { user } of filters.orderedMembers) {
             if (!inShiftIds.has(user.id)) continue;

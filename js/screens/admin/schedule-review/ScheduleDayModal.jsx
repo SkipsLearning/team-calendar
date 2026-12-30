@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { Check, Copy, MapPin, X } from 'lucide-react';
 import { P, alpha } from '../../../data.js';
 import { ScheduleHistory } from '../../../components/ScheduleHistory.jsx';
-import { scheduleChangeSummary } from './helpers.jsx';
+import { scheduleChangeSummary, fmtHour } from './helpers.jsx';
 import { isShiftType } from '../../../lib/scheduleDays.js';
 import { PeriodsEditor, periodsError } from '../../../components/schedule/PeriodsEditor.jsx';
 import { ScheduleModal, PRIMARY_BTN, SECONDARY_BTN, fmtLongDate } from '../../../components/schedule/ScheduleModal.jsx';
 import { DAY_TYPES, EXTRA_TYPE, DayTypeRadios, dayTypeLabel, initialPeriods } from '../../../components/schedule/dayTypes.jsx';
 
-const fmtHour = (t) => String(parseInt(t, 10));
+
 
 const pendingSummary = (e) => {
     if (e.pending_change) {
