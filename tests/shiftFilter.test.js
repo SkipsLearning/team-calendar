@@ -90,3 +90,9 @@ describe('подпись заявки на изменение', () => {
         expect(scheduleChangeSummary(s)).toEqual({ from: '9–15', to: 'Выходной' });
     });
 });
+
+it('retains exact minutes for legacy intervals and proposed changes', () => {
+    const entry=shift('08:15:00', '12:45:00', {pending_change:{type:'work', periods:[{start_time:'13:05',end_time:'18:35'}]}});
+    expect(scheduleChangeSummary(entry)).toEqual({from:'08:15–12:45',to:'13:05–18:35'});
+    expect(shiftLabel('08:15-12:45')).toBe('08:15–12:45');
+});
