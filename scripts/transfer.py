@@ -15,6 +15,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
+from cryptography.exceptions import InvalidSignature
 
 FORMAT = b"team-calendar.snapshot.v1"
 FIELDS = {
@@ -37,6 +39,25 @@ TYPES = ("schedule_pending", "schedule_reminder")
 
 def canonical(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+
+
+def read_roster(text):
+    ids = [str(uuid.UUID(line.strip())) for line in text.splitlines() if line.strip()]
+    if not ids or len(ids) != len(set(ids)):
+        raise ValueError("Empty roster or duplicate UUID")
+    return ids
+
+
+def sign_envelope(data, private):
+    return Ed25519PrivateKey.from_private_bytes(private).sign(data) + data
+
+
+def verify_envelope(signed, public):
+    try:
+        Ed25519PublicKey.from_public_bytes(public).verify(signed[:64], signed[64:])
+    except InvalidSignature as exc:
+        raise ValueError("Invalid source signature") from exc
+    return signed[64:]
 
 
 def check_fields(row, fields):
@@ -160,13 +181,16 @@ def sql(text, service=None):
     return run.stdout.strip()
 
 
-def snapshot(service=None, source=False):
+def snapshot(service=None, source=False, roster=None):
     queries = []
     for table in FIELDS:
         projection = "t.*"
         condition = ""
         if source and table == "profiles":
             projection = ",".join("t."+k for k in FIELDS["profiles"].split())
+            if roster is not None:
+                ids = ",".join(str(uuid.UUID(item)) for item in roster)
+                condition = f"where t.id = any('{{{ids}}}'::uuid[])"
         if source and table == "notifications":
             condition = "where type in ('schedule_pending','schedule_reminder')"
         queries.append(f"select '{table}',to_jsonb(r) from (select {projection} from public.{table} t {condition}) r")
@@ -198,6 +222,8 @@ end $$;
         else:
             rows[table].append(json.loads(raw))
     validate(rows)
+    if roster is not None and set(roster) != {p["id"] for p in rows["profiles"]}:
+        raise ValueError("Directory does not match authorized roster")
     return rows, counters
 
 
@@ -290,29 +316,46 @@ def main():
     parser.add_argument("--service")
     parser.add_argument("--frozen", action="store_true")
     parser.add_argument("--approved-sha256")
+    parser.add_argument("--roster", type=Path)
+    parser.add_argument("--signing-key", type=Path)
+    parser.add_argument("--verify-key", required=True, type=Path)
     args = parser.parse_args()
     if args.command == "keygen":
+        if not args.signing_key:
+            parser.error("Keygen needs --signing-key")
+        if any(path.exists() for path in (args.key,args.signing_key,args.verify_key)):
+            parser.error("Keys already exist. Refusing to overwrite.")
+        identity=Ed25519PrivateKey.generate()
         save(args.key, AESGCM.generate_key(bit_length=256))
+        save(args.signing_key,identity.private_bytes_raw())
+        save(args.verify_key,identity.public_key().public_bytes_raw())
         return
     if not args.file or not args.service:
         parser.error("--file and --service required")
     if args.key.is_symlink() or stat.S_IMODE(args.key.stat().st_mode) & 0o077:
         raise ValueError("Protect key permissions")
     key = args.key.read_bytes()
+    if args.command in ("export", "check-source"):
+        if not args.roster:
+            parser.error("Approved UUID list required")
+        roster=read_roster(args.roster.read_text(encoding="utf-8"))
     if args.command == "export":
         if not args.frozen:
             parser.error("Confirm the independent write freeze with --frozen")
-        rows,counters=snapshot(args.service,source=True)
-        envelope=packet(rows,key,counters)
+        if not args.signing_key or args.signing_key.is_symlink() or stat.S_IMODE(args.signing_key.stat().st_mode) & 0o077:
+            parser.error("Provide protected source signing key")
+        rows,counters=snapshot(args.service,source=True,roster=roster)
+        envelope=sign_envelope(packet(rows,key,counters), args.signing_key.read_bytes())
+        verify_envelope(envelope,args.verify_key.read_bytes())
         save(args.file,envelope)
     else:
         envelope=args.file.read_bytes()
     digest=hashlib.sha256(envelope).hexdigest()
-    data=unpack(envelope,key)
+    data=unpack(verify_envelope(envelope,args.verify_key.read_bytes()),key)
     if args.command == "check-source":
         if not args.frozen:
             parser.error("Source must still be frozen")
-        source,counters=snapshot(args.service, source=True)
+        source,counters=snapshot(args.service, source=True, roster=roster)
         compare(source,data['rows'])
         if counters!=data["counters"]:
             raise ValueError("Source sequences changed")

@@ -5,6 +5,11 @@ coverage/
 !.env.example
 *.pem
 *.age
+*.calendar
+*.roster
+*.snapshot
+*.sign
+*.pub
 *.key
 *.log
 *.dump

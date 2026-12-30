@@ -65,3 +65,43 @@ for action in (lambda:verify(data,digest),lambda:sql(import_sql(data,digest)),la
     else: raise AssertionError("A changed minute should have failed")
 assert sql("select count(*) from schedules")=='4'
 print('PASS full encrypted roundtrip, UUIDs, precise time, history of missing row, sequence, replay, corrupt minute')
+
+# Exercise the public CLI, including trusted services, a signed roster-filtered file and release gate.
+import json, tempfile
+with tempfile.TemporaryDirectory() as dirname:
+    tmp=Path(dirname)
+    subprocess.run(['createdb','-T','template0','cal_target'],check=True)
+    os.environ['PGDATABASE']='cal_target'
+    sql("create schema auth; create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);create function auth.uid() returns uuid language sql stable as $$select null::uuid$$;")
+    for file in sorted(Path('supabase/migrations').glob('*.sql')):
+        sql(file.read_text())
+    service=tmp/'pg_service.conf'
+    service.write_text(''.join(f"[{name}]\nhost={os.environ['PGHOST']}\nport={os.environ['PGPORT']}\nuser=postgres\ndbname=cal_{name}\n" for name in ['source','target']))
+    os.environ['PGSERVICEFILE']=str(service)
+    roster=tmp/'users.roster'
+    roster.write_text(''.join(p['id']+'\n' for p in rows['profiles']))
+    def run(command,*extra,fail=False):
+        args=[sys.executable,'scripts/transfer.py',command,'--key',tmp/'export.key','--verify-key',tmp/'sign.pub','--file',tmp/'data.snapshot',*extra]
+        proc=subprocess.run(args,capture_output=True,text=True)
+        if fail:
+            assert proc.returncode!=0,command
+        else:
+            assert proc.returncode==0,(command,proc.stderr)
+        return proc.stdout
+    run('keygen','--signing-key',tmp/'private.sign')
+    source=['--service','source','--roster',roster,'--frozen']
+    target=['--service','target']
+    result=json.loads(run('export',*source,'--signing-key',tmp/'private.sign'))
+    assert len(result['sha256'])==64
+    run('import',*target)
+    run('import',*target)
+    run('verify',*target)
+    run('check-source',*source)
+    run('accept',*target,'--approved-sha256','0'*64,fail=True)
+    run('accept',*target,'--approved-sha256',result['sha256'])
+    assert sql("select count(*) from private.migration_receipt where released_at is not null")=='1'
+    run('import',*target,fail=True)
+    os.environ['PGDATABASE']='cal_source'
+    sql("update schedules set note='changed after export' where id=1")
+    run('check-source',*source,fail=True)
+print('PASS signed CLI, roster, source drift, independent release, reimport lock')

@@ -58,7 +58,7 @@ class TestMigration(unittest.TestCase):
 
     def test_roster(self):
         from transfer import read_roster
-        self.assertEqual(read_roster(A+'\\n'+B),[A,B])
-        for roster in ('', A+'\\n'+A,'not-a-uuid'):
+        self.assertEqual(read_roster(A+'\n'+B),[A,B])
+        for roster in ('', A+'\n'+A,'not-a-uuid'):
             with self.assertRaises(ValueError):read_roster(roster)
 if __name__=='__main__':unittest.main()
