@@ -29,3 +29,8 @@ it('makes an additional admin grant visible before approval', async () => {
   expect(roleLabel({ role: 'team_lead', is_admin: true })).toContain('администратор');
   expect(roleLabel({ role: 'team_lead', is_admin: false })).not.toContain('администратор');
 });
+it('offers an owner-operated clean installation without a transfer executable', () => {
+  expect(readdirSync('scripts')).not.toContain('transfer.py');
+  expect(readFileSync('scripts/initialize-empty.sql','utf8')).toContain('auth.users');
+  expect(readFileSync('AGENTS.md','utf8')).toContain('docs/AI_SERVER_SETUP.md');
+});
