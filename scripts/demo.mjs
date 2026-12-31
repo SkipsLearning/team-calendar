@@ -1,7 +1,7 @@
 import { local } from './local-env.mjs';
 import { createCard, invite } from './admin.mjs';
 const { client, sql } = local();
-// Never mix a demo with a migration or run it in a non-empty project.
+// Demo only on a new local instance.
 if (
   sql(`update private.migration_receipt set released_at=now()
  where fingerprint is null and released_at is null and not exists(select from public.profiles)

@@ -18,4 +18,4 @@ create function auth.uid() returns uuid language sql stable as $$select nullif(c
 SQL
 for f in supabase/migrations/*.sql; do psql -Xqv ON_ERROR_STOP=1 -f "$f"; done
 psql -Xqv ON_ERROR_STOP=1 -f tests/access.sql
-if test -f tests/roundtrip.py; then python3 tests/roundtrip.py; fi
+bash tests/clean-install.sh

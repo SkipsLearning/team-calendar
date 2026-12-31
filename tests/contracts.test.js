@@ -20,7 +20,7 @@ it('protects schedules, history, profiles, inbox and settings', () => {
   for (const t of ['profiles', 'schedules', 'schedule_history', 'notifications', 'team_schedule_settings'])
     expect(schema.toLowerCase()).toContain('alter table public.' + t + ' enable row level security');
 });
-it('holds imported data in isolation until accepted', () => {
+it('keeps the new instance closed until the owner initializes it', () => {
   expect(schema).toContain('private.migration_receipt');
   expect(schema).toContain('released_at');
 });
